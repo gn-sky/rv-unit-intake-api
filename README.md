@@ -1,5 +1,7 @@
 # RV Unit Intake API
 
+[![CI](https://github.com/gn-sky/rv-unit-intake-api/actions/workflows/ci.yml/badge.svg)](https://github.com/gn-sky/rv-unit-intake-api/actions/workflows/ci.yml)
+
 An ASP.NET Core (.NET 10) Web API for RV dealership **unit intake**: when a trade-in or used RV arrives, the API takes its VIN, decodes it with an external system, stores the unit, and checks for open safety recalls before the unit can be listed for sale.
 
 It's a small, realistic **systems integration** sample. The interesting parts are the boundaries with systems outside our control: typed HTTP clients, mapping their data, handling bad input and outages, and testing all of it without the network.
@@ -19,9 +21,9 @@ Work in progress, built in small commits. Done so far:
 
 - [x] ASP.NET Core Web API scaffold
 - [x] `/health` endpoint and integration test project
-- [ ] CI with GitHub Actions
-- [ ] Units API: `POST /api/units`, `GET /api/units/{id}`
-- [ ] VIN decoding via NHTSA vPIC
+- [x] CI with GitHub Actions: build and test on every push and pull request
+- [x] Units API: `POST /api/units`, `GET /api/units/{id}`, with VIN validation and duplicate detection (in-memory storage for now)
+- [x] VIN decoding via NHTSA vPIC: typed `HttpClient`, config validated at startup, tests against saved real responses
 - [ ] Recall checks via NHTSA Recalls
 - [ ] Error handling (ProblemDetails), resilience (retry, timeout, circuit breaker), correlation IDs
 
@@ -41,4 +43,4 @@ Then open http://localhost:5042/health, which returns `Healthy`.
 dotnet test
 ```
 
-Tests start the API in memory with `WebApplicationFactory`, so they need no running server and no network.
+Tests start the API in memory with `WebApplicationFactory`, so they need no running server. NHTSA is replaced by a stub `HttpMessageHandler` that answers with real responses saved from the live API (in `tests/RvUnitIntake.Api.Tests/Fixtures`), so tests need no network either.
