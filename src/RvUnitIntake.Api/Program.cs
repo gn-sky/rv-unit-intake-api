@@ -1,8 +1,13 @@
+using RvUnitIntake.Api.Storage;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
+
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IUnitRepository, InMemoryUnitRepository>();
 
 var app = builder.Build();
 

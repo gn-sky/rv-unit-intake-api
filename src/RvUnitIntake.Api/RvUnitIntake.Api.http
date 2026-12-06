@@ -3,3 +3,29 @@
 GET {{RvUnitIntake.Api_HostAddress}}/health
 
 ###
+
+# Take a unit into inventory (201). Run it twice to see 409 Conflict.
+# @name createUnit
+POST {{RvUnitIntake.Api_HostAddress}}/api/units
+Content-Type: application/json
+
+{
+  "vin": "1FDXE45S5YHB00001"
+}
+
+###
+
+# Read back the unit created above.
+GET {{RvUnitIntake.Api_HostAddress}}/api/units/{{createUnit.response.body.$.id}}
+
+###
+
+# Invalid VIN (contains O) -> 400 with a "vin" error.
+POST {{RvUnitIntake.Api_HostAddress}}/api/units
+Content-Type: application/json
+
+{
+  "vin": "1FDXE45S5YHB0000O"
+}
+
+###

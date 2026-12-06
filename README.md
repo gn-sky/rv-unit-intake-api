@@ -22,7 +22,7 @@ Work in progress, built in small commits. Done so far:
 - [x] ASP.NET Core Web API scaffold
 - [x] `/health` endpoint and integration test project
 - [x] CI with GitHub Actions: build and test on every push and pull request
-- [ ] Units API: `POST /api/units`, `GET /api/units/{id}`
+- [x] Units API: `POST /api/units`, `GET /api/units/{id}`, with VIN validation and duplicate detection (in-memory storage for now)
 - [ ] VIN decoding via NHTSA vPIC
 - [ ] Recall checks via NHTSA Recalls
 - [ ] Error handling (ProblemDetails), resilience (retry, timeout, circuit breaker), correlation IDs
