@@ -23,7 +23,7 @@ Work in progress, built in small commits. Done so far:
 - [x] `/health` endpoint and integration test project
 - [x] CI with GitHub Actions: build and test on every push and pull request
 - [x] Units API: `POST /api/units`, `GET /api/units/{id}`, with VIN validation and duplicate detection (in-memory storage for now)
-- [ ] VIN decoding via NHTSA vPIC
+- [x] VIN decoding via NHTSA vPIC: typed `HttpClient`, config validated at startup, tests against saved real responses
 - [ ] Recall checks via NHTSA Recalls
 - [ ] Error handling (ProblemDetails), resilience (retry, timeout, circuit breaker), correlation IDs
 
@@ -43,4 +43,4 @@ Then open http://localhost:5042/health, which returns `Healthy`.
 dotnet test
 ```
 
-Tests start the API in memory with `WebApplicationFactory`, so they need no running server and no network.
+Tests start the API in memory with `WebApplicationFactory`, so they need no running server. NHTSA is replaced by a stub `HttpMessageHandler` that answers with real responses saved from the live API (in `tests/RvUnitIntake.Api.Tests/Fixtures`), so tests need no network either.

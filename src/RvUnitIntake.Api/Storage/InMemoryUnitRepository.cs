@@ -24,5 +24,7 @@ public sealed class InMemoryUnitRepository : IUnitRepository
         return true;
     }
 
+    public bool ContainsVin(string vin) => _idByVin.ContainsKey(vin);
+
     public RvUnit? GetById(Guid id) => _byId.GetValueOrDefault(id);
 }

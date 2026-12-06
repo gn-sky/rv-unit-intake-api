@@ -1,12 +1,29 @@
-@RvUnitIntake.Api_HostAddress = http://localhost:5042
+@host = http://localhost:5042
 
-GET {{RvUnitIntake.Api_HostAddress}}/health
+GET {{host}}/health
 
 ###
 
-# Take a unit into inventory (201). Run it twice to see 409 Conflict.
+# Take a unit into inventory (201). The VIN is decoded by NHTSA vPIC:
+# a 2019 Ford E-450 cutaway, a common Class C motorhome chassis.
+# Run it twice to see 409 Conflict.
 # @name createUnit
-POST {{RvUnitIntake.Api_HostAddress}}/api/units
+POST {{host}}/api/units
+Content-Type: application/json
+
+{
+  "vin": "1FDXE4FS6KDC00002"
+}
+
+###
+
+# Read back the unit created above.
+GET {{host}}/api/units/{{createUnit.response.body.$.id}}
+
+###
+
+# Decodes, but with a wrong check digit: 201 with NHTSA's warning in "decodeNote".
+POST {{host}}/api/units
 Content-Type: application/json
 
 {
@@ -15,13 +32,18 @@ Content-Type: application/json
 
 ###
 
-# Read back the unit created above.
-GET {{RvUnitIntake.Api_HostAddress}}/api/units/{{createUnit.response.body.$.id}}
+# Well-formed but NHTSA can't decode it -> 400 with NHTSA's reason.
+POST {{host}}/api/units
+Content-Type: application/json
+
+{
+  "vin": "ZZZZZZZZZZZZZZZZZ"
+}
 
 ###
 
-# Invalid VIN (contains O) -> 400 with a "vin" error.
-POST {{RvUnitIntake.Api_HostAddress}}/api/units
+# Malformed VIN (contains O) -> 400 before NHTSA is called.
+POST {{host}}/api/units
 Content-Type: application/json
 
 {

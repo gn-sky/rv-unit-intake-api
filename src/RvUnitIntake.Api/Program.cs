@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Options;
+using RvUnitIntake.Api.Integrations.Nhtsa;
 using RvUnitIntake.Api.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,6 +10,19 @@ builder.Services.AddHealthChecks();
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IUnitRepository, InMemoryUnitRepository>();
+
+// External integration: NHTSA vPIC. Settings are validated at startup, so a bad
+// URL in config fails fast instead of on the first request.
+builder.Services.AddOptions<NhtsaOptions>()
+    .BindConfiguration(NhtsaOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+builder.Services.AddHttpClient<NhtsaVinClient>((services, http) =>
+{
+    var options = services.GetRequiredService<IOptions<NhtsaOptions>>().Value;
+    http.BaseAddress = new Uri(options.VpicBaseUrl);
+});
 
 var app = builder.Build();
 
