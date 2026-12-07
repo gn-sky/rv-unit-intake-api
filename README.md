@@ -28,7 +28,7 @@ Work in progress, built in small commits. Done so far:
 - [x] VIN decoding via NHTSA vPIC: typed `HttpClient`, config validated at startup, tests against saved real responses; `GET /api/vins/{vin}` decodes without taking the unit in
 - [x] Recall checks via NHTSA Recalls: a unit with possible recalls is taken in but held for review before listing
 - [x] Interactive API docs: Swagger UI on the OpenAPI document, with endpoint descriptions and a sample VIN
-- [x] Rate limiting: 30 API requests a minute per caller (429 after that); real caller IPs behind Azure's proxy via forwarded headers
+- [x] Rate limiting: 5 API requests per 15 seconds per caller (429 after that); real caller IPs behind Azure's proxy via forwarded headers
 - [ ] Error handling (ProblemDetails), resilience (retry, timeout, circuit breaker), correlation IDs
 
 ## Run it

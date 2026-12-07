@@ -13,21 +13,24 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi(options => ApiDocs.Configure(options));
 builder.Services.AddHealthChecks();
 
-// The API is public and each intake calls NHTSA, so limit each caller (by IP) per minute.
-// The limit is read from config ("RateLimiting:PermitsPerMinute") so tests can change it.
+// The API is public and each intake calls NHTSA, so limit each caller (by IP): by default
+// 5 requests per 15-second window. Both numbers come from config ("RateLimiting:PermitLimit",
+// "RateLimiting:WindowSeconds"), so they can change on Azure without a redeploy, and in tests.
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.AddPolicy(RateLimits.PerClient, context =>
-        RateLimitPartition.GetFixedWindowLimiter(
+    {
+        var config = context.RequestServices.GetRequiredService<IConfiguration>();
+        return RateLimitPartition.GetFixedWindowLimiter(
             context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
             _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = context.RequestServices.GetRequiredService<IConfiguration>()
-                    .GetValue("RateLimiting:PermitsPerMinute", 30),
-                Window = TimeSpan.FromMinutes(1),
+                PermitLimit = config.GetValue("RateLimiting:PermitLimit", 5),
+                Window = TimeSpan.FromSeconds(config.GetValue("RateLimiting:WindowSeconds", 15)),
                 QueueLimit = 0,
-            }));
+            });
+    });
 });
 
 // Azure App Service sits in front of the app: the caller's real IP and scheme arrive in
