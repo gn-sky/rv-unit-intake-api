@@ -20,7 +20,7 @@ public class UnitsEndpointTests : IClassFixture<ApiFactory>
     {
         _api = api;
         _api.Vpic.Responder = _ => StubHttpMessageHandler.Json(StubHttpMessageHandler.Fixture("vpic-decode-clean.json"));
-        _api.Recalls.Responder = _ => StubHttpMessageHandler.Json(StubHttpMessageHandler.NoRecallsJson);
+        _api.Recalls.Responder = _ => StubHttpMessageHandler.NoRecallsReply();
         _client = api.CreateClient();
     }
 
@@ -54,8 +54,8 @@ public class UnitsEndpointTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task Post_vin_with_recalls_is_held_for_recall_review()
     {
-        // Hand-made from NHTSA's docs until a real response can be saved (see RecallsMapperTests).
-        _api.Recalls.Responder = _ => StubHttpMessageHandler.Json(StubHttpMessageHandler.Fixture("recalls-sample-from-docs.json"));
+        // Real saved response: 2021 Ford E-450, 6 recalls.
+        _api.Recalls.Responder = _ => StubHttpMessageHandler.Json(StubHttpMessageHandler.Fixture("recalls-e450-2021.json"));
 
         var response = await _client.PostAsJsonAsync("/api/units", new { vin = "1FDXE4FS6KDC00012" });
 

@@ -1,11 +1,14 @@
 using Microsoft.Extensions.Options;
+using RvUnitIntake.Api;
 using RvUnitIntake.Api.Integrations.Nhtsa;
 using RvUnitIntake.Api.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
-builder.Services.AddOpenApi();
+// A lambda, not a method group: the OpenAPI source generator that adds the /// comments
+// to the document only recognizes AddOpenApi calls written this way.
+builder.Services.AddOpenApi(options => ApiDocs.Configure(options));
 builder.Services.AddHealthChecks();
 
 builder.Services.AddSingleton(TimeProvider.System);
@@ -32,10 +35,7 @@ builder.Services.AddHttpClient<NhtsaRecallsClient>((services, http) =>
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-}
+app.MapApiDocs();
 
 app.UseHttpsRedirection();
 

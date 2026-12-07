@@ -4,10 +4,15 @@ GET {{host}}/health
 
 ###
 
+# Decode a VIN only (NHTSA vPIC): nothing is stored, no recall check.
+GET {{host}}/api/vins/1FDXE4FS6KDC00002
+
+###
+
 # Take a unit into inventory (201). The VIN is decoded by NHTSA vPIC:
 # a 2019 Ford E-450 cutaway, a common Class C motorhome chassis.
-# Then NHTSA Recalls is checked for that make, model and year: with recalls listed,
-# "listingStatus" is "RecallReview" and "recalls" shows each campaign.
+# Then NHTSA Recalls is checked for that make, model and year. NHTSA lists none for
+# the 2019 E-450, so "listingStatus" is "ReadyToList".
 # Run it twice to see 409 Conflict.
 # @name createUnit
 POST {{host}}/api/units
@@ -21,6 +26,17 @@ Content-Type: application/json
 
 # Read back the unit created above.
 GET {{host}}/api/units/{{createUnit.response.body.$.id}}
+
+###
+
+# A 2021 E-450, which NHTSA lists 6 recalls for: 201 with "listingStatus": "RecallReview"
+# and each campaign in "recalls". vPIC also returns a "VIN corrected" note in "decodeNote".
+POST {{host}}/api/units
+Content-Type: application/json
+
+{
+  "vin": "1FDXE4FS2MDC00002"
+}
 
 ###
 
