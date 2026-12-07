@@ -1,3 +1,5 @@
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Options;
 using RvUnitIntake.Api;
 using RvUnitIntake.Api.Integrations.Nhtsa;
@@ -10,6 +12,33 @@ builder.Services.AddControllers();
 // to the document only recognizes AddOpenApi calls written this way.
 builder.Services.AddOpenApi(options => ApiDocs.Configure(options));
 builder.Services.AddHealthChecks();
+
+// The API is public and each intake calls NHTSA, so limit each caller (by IP) per minute.
+// The limit is read from config ("RateLimiting:PermitsPerMinute") so tests can change it.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy(RateLimits.PerClient, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = context.RequestServices.GetRequiredService<IConfiguration>()
+                    .GetValue("RateLimiting:PermitsPerMinute", 30),
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+            }));
+});
+
+// Azure App Service sits in front of the app: the caller's real IP and scheme arrive in
+// X-Forwarded-For / X-Forwarded-Proto. Without this, every caller would share Azure's
+// proxy IP (one rate limit for everyone) and HTTPS redirection could loop.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IUnitRepository, InMemoryUnitRepository>();
@@ -35,13 +64,17 @@ builder.Services.AddHttpClient<NhtsaRecallsClient>((services, http) =>
 
 var app = builder.Build();
 
+app.UseForwardedHeaders();
+
 app.MapApiDocs();
 
 app.UseHttpsRedirection();
 
+app.UseRateLimiter();
 app.UseAuthorization();
 
-app.MapControllers();
+// Only the API endpoints are limited; the Swagger page and /health are not.
+app.MapControllers().RequireRateLimiting(RateLimits.PerClient);
 app.MapHealthChecks("/health");
 
 app.Run();

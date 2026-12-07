@@ -18,6 +18,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        // High enough that ordinary tests never hit it; RateLimitingTests lowers it.
+        builder.UseSetting("RateLimiting:PermitsPerMinute", "10000");
+
         builder.ConfigureTestServices(services =>
         {
             services.AddHttpClient<NhtsaVinClient>()

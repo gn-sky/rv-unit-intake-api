@@ -29,7 +29,8 @@ public static class ApiDocs
                 "checks NHTSA Recalls, and holds units with possible recalls for review before listing. " +
                 $"The pre-filled VIN ({SampleVin}, a 2019 Ford E-450) has no recalls and comes back ReadyToList; " +
                 $"try {SampleVinWithRecalls} (a 2021 E-450) to see a unit held for RecallReview with its recalls. " +
-                "Demo only: storage is in memory, so units are lost when the app restarts.";
+                "Demo only: storage is in memory, so units are lost when the app restarts, " +
+                "and each caller is limited to 30 API requests a minute.";
             return Task.CompletedTask;
         });
 
