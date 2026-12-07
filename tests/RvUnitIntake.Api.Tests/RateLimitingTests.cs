@@ -10,11 +10,11 @@ public class RateLimitingTests(ApiFactory api) : IClassFixture<ApiFactory>
 
     // Its own copy of the API with a low limit, so other tests' requests don't count.
     private HttpClient CreateClientWithLowLimit() =>
-        api.WithWebHostBuilder(b => b.UseSetting("RateLimiting:PermitsPerMinute", Limit.ToString()))
+        api.WithWebHostBuilder(b => b.UseSetting("RateLimiting:PermitLimit", Limit.ToString()))
             .CreateClient(new() { AllowAutoRedirect = false });
 
     [Fact]
-    public async Task Api_answers_429_once_the_per_minute_limit_is_used_up()
+    public async Task Api_answers_429_once_the_limit_for_the_window_is_used_up()
     {
         var client = CreateClientWithLowLimit();
 

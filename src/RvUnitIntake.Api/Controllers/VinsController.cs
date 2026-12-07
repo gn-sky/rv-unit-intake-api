@@ -26,6 +26,7 @@ public sealed class VinsController(NhtsaVinClient vinDecoder) : ControllerBase
     [HttpGet("{vin}")]
     [ProducesResponseType<VinDecodeResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public async Task<ActionResult<VinDecodeResponse>> Decode(string vin, CancellationToken cancellationToken)
     {
         // Same rules as intake: reject a malformed VIN locally, before calling NHTSA.
