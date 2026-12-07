@@ -29,10 +29,11 @@ public sealed class StubHttpMessageHandler : HttpMessageHandler
         new(status) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
 
     /// <summary>
-    /// NHTSA Recalls' answer when nothing is listed. Written from the documented response
-    /// shape; the field names are covered by the real saved response with recalls.
+    /// NHTSA Recalls' real answer when nothing matches: status 400 with a success body,
+    /// saved from the live API (2019 Ford E-450). See NhtsaRecallsClient for the quirk.
     /// </summary>
-    public const string NoRecallsJson = """{"Count":0,"Message":"Results returned successfully","results":[]}""";
+    public static HttpResponseMessage NoRecallsReply() =>
+        Json(Fixture("recalls-e450-2019-none.json"), HttpStatusCode.BadRequest);
 
     public static string Fixture(string fileName) =>
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", fileName));

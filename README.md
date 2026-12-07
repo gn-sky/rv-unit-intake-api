@@ -25,8 +25,9 @@ Work in progress, built in small commits. Done so far:
 - [x] `/health` endpoint and integration test project
 - [x] CI with GitHub Actions: build and test on every push and pull request
 - [x] Units API: `POST /api/units`, `GET /api/units/{id}`, with VIN validation and duplicate detection (in-memory storage for now)
-- [x] VIN decoding via NHTSA vPIC: typed `HttpClient`, config validated at startup, tests against saved real responses
+- [x] VIN decoding via NHTSA vPIC: typed `HttpClient`, config validated at startup, tests against saved real responses; `GET /api/vins/{vin}` decodes without taking the unit in
 - [x] Recall checks via NHTSA Recalls: a unit with possible recalls is taken in but held for review before listing
+- [x] Interactive API docs: Swagger UI on the OpenAPI document, with endpoint descriptions and a sample VIN
 - [ ] Error handling (ProblemDetails), resilience (retry, timeout, circuit breaker), correlation IDs
 
 ## Run it
@@ -37,7 +38,7 @@ Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 dotnet run --project src/RvUnitIntake.Api
 ```
 
-Then open http://localhost:5042/health, which returns `Healthy`.
+Then open http://localhost:5042, which opens the Swagger page: every endpoint with its description, and **Try it out** to call it from the browser. `POST /api/units` comes filled in with a sample VIN (a 2019 Ford E-450, a common Class C motorhome chassis). The OpenAPI document itself is at http://localhost:5042/openapi/v1.json, and http://localhost:5042/health returns `Healthy`.
 
 ## Test it
 
@@ -45,4 +46,4 @@ Then open http://localhost:5042/health, which returns `Healthy`.
 dotnet test
 ```
 
-Tests start the API in memory with `WebApplicationFactory`, so they need no running server. NHTSA is replaced by a stub `HttpMessageHandler` that answers with saved responses (in `tests/RvUnitIntake.Api.Tests/Fixtures`), so tests need no network either. The vPIC responses are real, saved from the live API. The Recalls response is still a sample built from NHTSA's documentation, because the Recalls API was down when this step was built.
+Tests start the API in memory with `WebApplicationFactory`, so they need no running server. NHTSA is replaced by a stub `HttpMessageHandler` that answers with saved responses (in `tests/RvUnitIntake.Api.Tests/Fixtures`), so tests need no network either. All of them are real responses saved from the live APIs. That matters: NHTSA Recalls answers "no recalls" with HTTP **400** and a normal success body (`"Message":"Results returned successfully"`), which its documentation doesn't mention. A hand-written stub returning 200 hid that; the real saved response caught it.

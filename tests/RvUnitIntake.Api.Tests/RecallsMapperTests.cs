@@ -6,24 +6,25 @@ namespace RvUnitIntake.Api.Tests;
 
 public class RecallsMapperTests
 {
-    // TODO: switch to a real saved response once api.nhtsa.gov is back (it returned 503
-    // when this was written). Until then the fixture is hand-made from NHTSA's documented
-    // response shape, so it checks our field names against the docs, not the live API.
+    // Real response saved from the live API: 2021 Ford E-450, 6 recalls.
     [Fact]
-    public void Documented_response_maps_every_campaign()
+    public void Real_response_maps_every_campaign()
     {
         var response = JsonSerializer.Deserialize<NhtsaRecallsResponse>(
-            StubHttpMessageHandler.Fixture("recalls-sample-from-docs.json"), JsonSerializerOptions.Web)!;
+            StubHttpMessageHandler.Fixture("recalls-e450-2021.json"), JsonSerializerOptions.Web)!;
 
         var campaigns = RecallsMapper.ToCampaigns(response.Results);
 
-        Assert.Equal(response.Count, campaigns.Count);
-        Assert.All(campaigns, c =>
-        {
-            Assert.False(string.IsNullOrWhiteSpace(c.CampaignNumber));
-            Assert.NotNull(c.Summary);
-        });
-        Assert.Contains(campaigns, c => c.ParkIt); // "parkIt" in the JSON reaches ParkIt
+        Assert.Equal(6, response.Count);
+        Assert.Equal(
+            ["20V795000", "20V175000", "20V099000", "22V089000", "24V097000", "25V793000"],
+            campaigns.Select(c => c.CampaignNumber));
+        Assert.Equal("ENGINE", campaigns[0].Component);
+        Assert.All(campaigns, c => Assert.NotNull(c.Summary));
+
+        // The flags arrive as "parkIt"/"parkOutSide": present (false), not missing (null).
+        Assert.All(response.Results!, r => Assert.NotNull(r.ParkIt));
+        Assert.All(response.Results!, r => Assert.NotNull(r.ParkOutSide));
     }
 
     [Fact]
