@@ -30,7 +30,8 @@ Work in progress, built in small commits. Done so far:
 - [x] Interactive API docs: Swagger UI on the OpenAPI document, with endpoint descriptions and a sample VIN
 - [x] Rate limiting: 5 API requests per 15 seconds per caller (429 after that); real caller IPs behind Azure's proxy via forwarded headers
 - [x] Errors as ProblemDetails: when NHTSA is down or unreadable, callers get `503 Service Unavailable` with `Retry-After`, never a 500 with a stack trace
-- [ ] Intake without Recalls (hold the unit for review), resilience (retry, timeout, circuit breaker), correlation IDs
+- [x] Resilience: retries with backoff, timeouts and a circuit breaker around every NHTSA call
+- [ ] Intake without Recalls (hold the unit for review), correlation IDs
 
 ## Run it
 
@@ -41,6 +42,31 @@ dotnet run --project src/RvUnitIntake.Api
 ```
 
 Then open http://localhost:5042, which opens the Swagger page: every endpoint with its description, and **Try it out** to call it from the browser. `POST /api/units` comes filled in with a sample VIN (a 2019 Ford E-450, a common Class C motorhome chassis). The OpenAPI document itself is at http://localhost:5042/openapi/v1.json, and http://localhost:5042/health returns `Healthy`.
+
+## Resilience
+
+Every NHTSA call goes through Microsoft's standard HTTP resilience handler (`Microsoft.Extensions.Http.Resilience`, built on Polly). Settings are in `appsettings.json` under `Nhtsa:Resilience`:
+
+| Strategy | Setting | What it does |
+|---|---|---|
+| Total timeout | 10 s | The caller never waits longer than this, retries included (instead of `HttpClient`'s 100 s) |
+| Retry | 2 retries, exponential backoff from 0.5 s, with jitter | A brief glitch is retried and the caller never sees it. Only transient failures are retried: 5xx, 408, 429, network errors and timeouts. Recalls' "no recalls" 400 is an answer, so it isn't. |
+| Circuit breaker | opens when half or more of at least 5 attempts in 30 s fail; stays open 15 s | During a real outage we stop calling NHTSA for a while and answer at once, instead of making every caller wait through retries |
+| Attempt timeout | 3 s | A single slow attempt is abandoned and retried |
+
+The circuit breaker's default threshold is 100 attempts, which a caller limited to 5 requests per 15 seconds would never reach, so it's lowered to 5. Retries are few and spread out on purpose: both NHTSA APIs sit behind Akamai, and a burst of retries from one IP can look like abuse.
+
+What still fails (retries used up, a timeout, an open circuit) is answered with `503 Service Unavailable`, as above.
+
+### Demo an outage
+
+Point the API at a host that doesn't exist:
+
+```bash
+dotnet run --project src/RvUnitIntake.Api -- --Nhtsa:VpicBaseUrl=https://vpic-down.invalid/api/
+```
+
+Then call `GET /api/vins/1FDXE4FS6KDC00002` a few times from the Swagger page. The first calls take about a second and the console logs each retry; then the circuit opens and the 503 comes back at once, with no request to NHTSA. After 15 seconds the circuit lets one call through to test whether NHTSA is back.
 
 ## Test it
 

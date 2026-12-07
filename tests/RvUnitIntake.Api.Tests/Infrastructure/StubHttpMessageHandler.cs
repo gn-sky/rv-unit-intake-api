@@ -15,10 +15,18 @@ public sealed class StubHttpMessageHandler : HttpMessageHandler
 
     public ConcurrentQueue<Uri> Requests { get; } = new();
 
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    /// <summary>How long to wait before answering, to play a slow NHTSA. Zero by default.</summary>
+    public TimeSpan Delay { get; set; } = TimeSpan.Zero;
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         Requests.Enqueue(request.RequestUri!);
-        return Task.FromResult(Responder(request));
+        if (Delay > TimeSpan.Zero)
+        {
+            // Honors cancellation, like a real connection does when a timeout gives up on it.
+            await Task.Delay(Delay, cancellationToken);
+        }
+        return Responder(request);
     }
 
     // IHttpClientFactory disposes handlers when it rotates them; this one is shared

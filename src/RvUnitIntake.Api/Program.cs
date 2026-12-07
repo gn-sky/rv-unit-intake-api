@@ -58,17 +58,25 @@ builder.Services.AddOptions<NhtsaOptions>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
+// Resilience for every NHTSA call, from config ("Nhtsa:Resilience"): a total timeout, a few
+// retries with backoff for transient failures (5xx, 408, 429, network errors, timeouts), a
+// circuit breaker that stops calling NHTSA for a while during an outage, and a per-attempt
+// timeout. What still fails reaches GuardAsync and becomes a 503 for the caller.
+var resilience = builder.Configuration.GetSection("Nhtsa:Resilience");
+
 builder.Services.AddHttpClient<NhtsaVinClient>((services, http) =>
 {
     var options = services.GetRequiredService<IOptions<NhtsaOptions>>().Value;
     http.BaseAddress = new Uri(options.VpicBaseUrl);
-});
+})
+.AddStandardResilienceHandler(resilience);
 
 builder.Services.AddHttpClient<NhtsaRecallsClient>((services, http) =>
 {
     var options = services.GetRequiredService<IOptions<NhtsaOptions>>().Value;
     http.BaseAddress = new Uri(options.RecallsBaseUrl);
-});
+})
+.AddStandardResilienceHandler(resilience);
 
 var app = builder.Build();
 
