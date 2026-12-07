@@ -2,13 +2,15 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc;
 using RvUnitIntake.Api.Controllers;
+using RvUnitIntake.Api.Domain;
 using RvUnitIntake.Api.Tests.Infrastructure;
 
 namespace RvUnitIntake.Api.Tests;
 
 // The API (and its in-memory store) is shared by the tests in this class,
-// so each test uses its own VIN. NHTSA is stubbed: by default it answers every
-// VIN with a real saved response for a 2019 Ford E-450 cutaway (a Class C RV chassis).
+// so each test uses its own VIN. NHTSA is stubbed: by default vPIC answers every
+// VIN with a real saved response for a 2019 Ford E-450 cutaway (a Class C RV chassis),
+// and Recalls answers that nothing is listed.
 public class UnitsEndpointTests : IClassFixture<ApiFactory>
 {
     private readonly ApiFactory _api;
@@ -18,6 +20,7 @@ public class UnitsEndpointTests : IClassFixture<ApiFactory>
     {
         _api = api;
         _api.Vpic.Responder = _ => StubHttpMessageHandler.Json(StubHttpMessageHandler.Fixture("vpic-decode-clean.json"));
+        _api.Recalls.Responder = _ => StubHttpMessageHandler.Json(StubHttpMessageHandler.NoRecallsJson);
         _client = api.CreateClient();
     }
 
@@ -38,6 +41,49 @@ public class UnitsEndpointTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Post_vin_without_recalls_is_ready_to_list()
+    {
+        var unit = await (await _client.PostAsJsonAsync("/api/units", new { vin = "1FDXE4FS6KDC00011" }))
+            .Content.ReadFromJsonAsync<UnitResponse>();
+
+        Assert.Equal(ListingStatus.ReadyToList, unit!.ListingStatus);
+        Assert.NotNull(unit.RecallsCheckedAt);
+        Assert.Empty(unit.Recalls);
+    }
+
+    [Fact]
+    public async Task Post_vin_with_recalls_is_held_for_recall_review()
+    {
+        // Hand-made from NHTSA's docs until a real response can be saved (see RecallsMapperTests).
+        _api.Recalls.Responder = _ => StubHttpMessageHandler.Json(StubHttpMessageHandler.Fixture("recalls-sample-from-docs.json"));
+
+        var response = await _client.PostAsJsonAsync("/api/units", new { vin = "1FDXE4FS6KDC00012" });
+
+        // Still taken in (201): a recall may already be fixed on this unit, so a person decides.
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var unit = await response.Content.ReadFromJsonAsync<UnitResponse>();
+        Assert.Equal(ListingStatus.RecallReview, unit!.ListingStatus);
+        Assert.NotEmpty(unit.Recalls);
+        Assert.Contains("make=FORD&model=E-450&modelYear=2019", _api.Recalls.Requests.Last().Query);
+    }
+
+    [Fact]
+    public async Task Post_vin_nhtsa_decodes_without_model_skips_recall_check_and_holds_for_review()
+    {
+        _api.Vpic.Responder = _ => StubHttpMessageHandler.Json("""
+            {"Count":1,"Results":[{"ErrorCode":"0","ErrorText":"0 - VIN decoded clean","Make":"JAYCO","Model":"","ModelYear":"2021","BodyClass":"Trailer","VehicleType":"TRAILER"}]}
+            """);
+        var recallCallsBefore = _api.Recalls.Requests.Count;
+
+        var unit = await (await _client.PostAsJsonAsync("/api/units", new { vin = "1UJBJ0BN1M1000013" }))
+            .Content.ReadFromJsonAsync<UnitResponse>();
+
+        Assert.Equal(ListingStatus.RecallReview, unit!.ListingStatus);
+        Assert.Null(unit.RecallsCheckedAt);
+        Assert.Equal(recallCallsBefore, _api.Recalls.Requests.Count);
+    }
+
+    [Fact]
     public async Task Created_unit_can_be_read_back_by_id()
     {
         var created = await (await _client.PostAsJsonAsync("/api/units", new { vin = "4V4NC9EH5EN000002" }))
@@ -46,7 +92,8 @@ public class UnitsEndpointTests : IClassFixture<ApiFactory>
         var response = await _client.GetAsync($"/api/units/{created!.Id}");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(created, await response.Content.ReadFromJsonAsync<UnitResponse>());
+        // Equivalent, not Equal: record equality compares the Recalls list by reference.
+        Assert.Equivalent(created, await response.Content.ReadFromJsonAsync<UnitResponse>());
     }
 
     [Theory]

@@ -24,6 +24,12 @@ builder.Services.AddHttpClient<NhtsaVinClient>((services, http) =>
     http.BaseAddress = new Uri(options.VpicBaseUrl);
 });
 
+builder.Services.AddHttpClient<NhtsaRecallsClient>((services, http) =>
+{
+    var options = services.GetRequiredService<IOptions<NhtsaOptions>>().Value;
+    http.BaseAddress = new Uri(options.RecallsBaseUrl);
+});
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())

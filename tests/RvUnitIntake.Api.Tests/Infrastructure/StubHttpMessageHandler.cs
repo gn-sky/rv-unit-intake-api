@@ -28,6 +28,12 @@ public sealed class StubHttpMessageHandler : HttpMessageHandler
     public static HttpResponseMessage Json(string json, HttpStatusCode status = HttpStatusCode.OK) =>
         new(status) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
 
+    /// <summary>
+    /// NHTSA Recalls' answer when nothing is listed. Written from the documented response
+    /// shape; the field names are covered by the real saved response with recalls.
+    /// </summary>
+    public const string NoRecallsJson = """{"Count":0,"Message":"Results returned successfully","results":[]}""";
+
     public static string Fixture(string fileName) =>
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", fileName));
 }

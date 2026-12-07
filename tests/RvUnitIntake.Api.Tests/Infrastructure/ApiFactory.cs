@@ -14,12 +14,16 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 {
     public StubHttpMessageHandler Vpic { get; } = new();
 
+    public StubHttpMessageHandler Recalls { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.ConfigureTestServices(services =>
         {
             services.AddHttpClient<NhtsaVinClient>()
                 .ConfigurePrimaryHttpMessageHandler(() => Vpic);
+            services.AddHttpClient<NhtsaRecallsClient>()
+                .ConfigurePrimaryHttpMessageHandler(() => Recalls);
         });
     }
 }

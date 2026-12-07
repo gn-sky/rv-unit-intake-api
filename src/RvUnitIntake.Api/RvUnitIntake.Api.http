@@ -6,6 +6,8 @@ GET {{host}}/health
 
 # Take a unit into inventory (201). The VIN is decoded by NHTSA vPIC:
 # a 2019 Ford E-450 cutaway, a common Class C motorhome chassis.
+# Then NHTSA Recalls is checked for that make, model and year: with recalls listed,
+# "listingStatus" is "RecallReview" and "recalls" shows each campaign.
 # Run it twice to see 409 Conflict.
 # @name createUnit
 POST {{host}}/api/units
