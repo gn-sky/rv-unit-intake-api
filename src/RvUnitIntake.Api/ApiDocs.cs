@@ -25,12 +25,12 @@ public static class ApiDocs
         {
             document.Info.Title = "RV Unit Intake API";
             document.Info.Description =
-                "Takes a trade-in or used RV into dealership inventory by VIN: decodes it with NHTSA vPIC, " +
-                "checks NHTSA Recalls, and holds units with possible recalls for review before listing. " +
-                $"The pre-filled VIN ({SampleVin}, a 2019 Ford E-450) has no recalls and comes back ReadyToList; " +
-                $"try {SampleVinWithRecalls} (a 2021 E-450) to see a unit held for RecallReview with its recalls. " +
-                "Demo only: storage is in memory, so units are lost when the app restarts, " +
-                "and each caller is limited to 5 API requests every 15 seconds.";
+                "Decodes an RV's VIN with NHTSA vPIC, the first step of taking a trade-in into dealership inventory. " +
+                $"The pre-filled VIN ({SampleVin}) is a 2019 Ford E-450, a common Class C motorhome chassis. " +
+                "A malformed VIN is rejected with 400 before NHTSA is called; a VIN NHTSA can't decode " +
+                "(try ZZZZZZZZZZZZZZZZZ) gets 400 with NHTSA's reason. " +
+                "Each caller is limited to 5 requests every 15 seconds (429 after that), and if NHTSA is down " +
+                "the answer is 503 with Retry-After, after retries.";
             return Task.CompletedTask;
         });
 
