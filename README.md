@@ -15,6 +15,8 @@ It's a small, realistic **systems integration** sample. The interesting parts ar
 
 Both are free, public U.S. government APIs that need no API key.
 
+The Recalls API answers by make, model and year, not by VIN. It lists every recall that *may* apply to a unit, but can't say whether the remedy was already done on that unit (only the manufacturer knows). So a unit with recalls is still taken in, with `listingStatus: "RecallReview"`, and a person checks before it's listed. Only a unit that was checked and has no recalls is `"ReadyToList"`.
+
 ## Status
 
 Work in progress, built in small commits. Done so far:
@@ -24,7 +26,7 @@ Work in progress, built in small commits. Done so far:
 - [x] CI with GitHub Actions: build and test on every push and pull request
 - [x] Units API: `POST /api/units`, `GET /api/units/{id}`, with VIN validation and duplicate detection (in-memory storage for now)
 - [x] VIN decoding via NHTSA vPIC: typed `HttpClient`, config validated at startup, tests against saved real responses
-- [ ] Recall checks via NHTSA Recalls
+- [x] Recall checks via NHTSA Recalls: a unit with possible recalls is taken in but held for review before listing
 - [ ] Error handling (ProblemDetails), resilience (retry, timeout, circuit breaker), correlation IDs
 
 ## Run it
@@ -43,4 +45,4 @@ Then open http://localhost:5042/health, which returns `Healthy`.
 dotnet test
 ```
 
-Tests start the API in memory with `WebApplicationFactory`, so they need no running server. NHTSA is replaced by a stub `HttpMessageHandler` that answers with real responses saved from the live API (in `tests/RvUnitIntake.Api.Tests/Fixtures`), so tests need no network either.
+Tests start the API in memory with `WebApplicationFactory`, so they need no running server. NHTSA is replaced by a stub `HttpMessageHandler` that answers with saved responses (in `tests/RvUnitIntake.Api.Tests/Fixtures`), so tests need no network either. The vPIC responses are real, saved from the live API. The Recalls response is still a sample built from NHTSA's documentation, because the Recalls API was down when this step was built.

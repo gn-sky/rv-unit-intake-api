@@ -10,4 +10,8 @@ public sealed class NhtsaOptions
     /// <summary>Base URL of the vPIC API, ending in a slash.</summary>
     [Required, Url]
     public string VpicBaseUrl { get; set; } = string.Empty;
+
+    /// <summary>Base URL of the Recalls API (api.nhtsa.gov), ending in a slash.</summary>
+    [Required, Url]
+    public string RecallsBaseUrl { get; set; } = string.Empty;
 }

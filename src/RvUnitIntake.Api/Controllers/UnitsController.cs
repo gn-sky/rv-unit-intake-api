@@ -16,7 +16,10 @@ public sealed record UnitResponse(
     string? BodyClass,
     string? VehicleType,
     string? DecodeNote,
-    DateTimeOffset ReceivedAt)
+    DateTimeOffset ReceivedAt,
+    ListingStatus ListingStatus,
+    DateTimeOffset? RecallsCheckedAt,
+    IReadOnlyList<RecallCampaign> Recalls)
 {
     public static UnitResponse From(RvUnit unit) => new(
         unit.Id,
@@ -27,7 +30,10 @@ public sealed record UnitResponse(
         unit.Vehicle.BodyClass,
         unit.Vehicle.VehicleType,
         unit.DecodeNote,
-        unit.ReceivedAt);
+        unit.ReceivedAt,
+        unit.ListingStatus,
+        unit.Recalls?.CheckedAt,
+        unit.Recalls?.Campaigns ?? []);
 }
 
 [ApiController]
@@ -35,9 +41,13 @@ public sealed record UnitResponse(
 public sealed class UnitsController(
     IUnitRepository units,
     NhtsaVinClient vinDecoder,
+    NhtsaRecallsClient recallLookup,
     TimeProvider clock) : ControllerBase
 {
-    /// <summary>Takes a unit into inventory by VIN, decoding it with NHTSA vPIC.</summary>
+    /// <summary>
+    /// Takes a unit into inventory by VIN: decodes it with NHTSA vPIC, then checks NHTSA
+    /// Recalls. A unit with possible recalls is still taken in, but held for recall review.
+    /// </summary>
     [HttpPost]
     [ProducesResponseType<UnitResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -65,13 +75,26 @@ public sealed class UnitsController(
             return ValidationProblem(ModelState);
         }
 
+        var vehicle = decoded.Vehicle!;
+
+        // The Recalls API needs a model. Without one we skip the check, and the unit
+        // goes to recall review rather than being marked ready to list.
+        RecallCheck? recalls = null;
+        if (vehicle.Model is not null)
+        {
+            var campaigns = await recallLookup.GetRecallsAsync(
+                vehicle.Make, vehicle.Model, vehicle.ModelYear, cancellationToken);
+            recalls = new RecallCheck(clock.GetUtcNow(), campaigns);
+        }
+
         var unit = new RvUnit
         {
             Id = Guid.NewGuid(),
             Vin = vin,
-            Vehicle = decoded.Vehicle!,
+            Vehicle = vehicle,
             DecodeNote = decoded.Note,
             ReceivedAt = clock.GetUtcNow(),
+            Recalls = recalls,
         };
 
         // Still needed: two concurrent requests for the same VIN can both pass ContainsVin.
