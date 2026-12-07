@@ -29,7 +29,8 @@ Work in progress, built in small commits. Done so far:
 - [x] Recall checks via NHTSA Recalls: a unit with possible recalls is taken in but held for review before listing
 - [x] Interactive API docs: Swagger UI on the OpenAPI document, with endpoint descriptions and a sample VIN
 - [x] Rate limiting: 5 API requests per 15 seconds per caller (429 after that); real caller IPs behind Azure's proxy via forwarded headers
-- [ ] Error handling (ProblemDetails), resilience (retry, timeout, circuit breaker), correlation IDs
+- [x] Errors as ProblemDetails: when NHTSA is down or unreadable, callers get `503 Service Unavailable` with `Retry-After`, never a 500 with a stack trace
+- [ ] Intake without Recalls (hold the unit for review), resilience (retry, timeout, circuit breaker), correlation IDs
 
 ## Run it
 

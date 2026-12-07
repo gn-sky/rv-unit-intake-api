@@ -57,9 +57,10 @@ public class NhtsaRecallsClientTests
             },
         };
 
-        var error = await Assert.ThrowsAsync<HttpRequestException>(
+        var error = await Assert.ThrowsAsync<NhtsaUnavailableException>(
             () => ClientFor(stub).GetRecallsAsync("FORD", "E-450", 2019, CancellationToken.None));
         Assert.Equal(HttpStatusCode.BadRequest, error.StatusCode);
+        Assert.Equal(NhtsaUnavailableException.Recalls, error.Api);
     }
 
     [Fact]
@@ -70,7 +71,7 @@ public class NhtsaRecallsClientTests
             Responder = _ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable),
         };
 
-        var error = await Assert.ThrowsAsync<HttpRequestException>(
+        var error = await Assert.ThrowsAsync<NhtsaUnavailableException>(
             () => ClientFor(stub).GetRecallsAsync("FORD", "E-450", 2019, CancellationToken.None));
         Assert.Equal(HttpStatusCode.ServiceUnavailable, error.StatusCode);
     }

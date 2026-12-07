@@ -35,6 +35,16 @@ public sealed class StubHttpMessageHandler : HttpMessageHandler
     public static HttpResponseMessage NoRecallsReply() =>
         Json(Fixture("recalls-e450-2019-none.json"), HttpStatusCode.BadRequest);
 
+    /// <summary>
+    /// A real outage reply, saved while NHTSA Recalls was down (2026-12-06): Akamai's HTML
+    /// error page with status 503. Works for either NHTSA API, since both sit behind Akamai.
+    /// </summary>
+    public static HttpResponseMessage AkamaiOutage() =>
+        new(HttpStatusCode.ServiceUnavailable)
+        {
+            Content = new StringContent(Fixture("nhtsa-503-akamai.html"), Encoding.UTF8, "text/html"),
+        };
+
     public static string Fixture(string fileName) =>
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", fileName));
 }

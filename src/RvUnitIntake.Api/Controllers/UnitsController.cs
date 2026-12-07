@@ -52,6 +52,7 @@ public sealed class UnitsController(
     [ProducesResponseType<UnitResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public async Task<ActionResult<UnitResponse>> Create(CreateUnitRequest request, CancellationToken cancellationToken)
     {
         // Check the format locally first: no point calling NHTSA with a VIN we know is malformed.

@@ -8,15 +8,17 @@ namespace RvUnitIntake.Api.Integrations.Nhtsa;
 /// </summary>
 public sealed class NhtsaVinClient(HttpClient http)
 {
-    public async Task<VinDecodeResult> DecodeAsync(string vin, CancellationToken cancellationToken)
-    {
-        var response = await http.GetFromJsonAsync<VpicDecodeResponse>(
-            $"vehicles/DecodeVinValues/{Uri.EscapeDataString(vin)}?format=json",
-            cancellationToken);
+    /// <exception cref="NhtsaUnavailableException">vPIC failed or gave no usable answer.</exception>
+    public Task<VinDecodeResult> DecodeAsync(string vin, CancellationToken cancellationToken) =>
+        NhtsaUnavailableException.GuardAsync(NhtsaUnavailableException.Vpic, async () =>
+        {
+            var response = await http.GetFromJsonAsync<VpicDecodeResponse>(
+                $"vehicles/DecodeVinValues/{Uri.EscapeDataString(vin)}?format=json",
+                cancellationToken);
 
-        var decoded = response?.Results.FirstOrDefault()
-            ?? throw new InvalidOperationException("NHTSA vPIC returned no results.");
+            var decoded = response?.Results?.FirstOrDefault()
+                ?? throw new NhtsaUnavailableException(NhtsaUnavailableException.Vpic, null, null);
 
-        return VpicMapper.ToResult(decoded);
-    }
+            return VpicMapper.ToResult(decoded);
+        }, cancellationToken);
 }

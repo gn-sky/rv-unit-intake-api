@@ -13,6 +13,11 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi(options => ApiDocs.Configure(options));
 builder.Services.AddHealthChecks();
 
+// Errors as ProblemDetails (RFC 9457). An NHTSA outage becomes 503 with Retry-After;
+// anything else unhandled becomes a plain 500, without a stack trace outside Development.
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<NhtsaUnavailableExceptionHandler>();
+
 // The API is public and each intake calls NHTSA, so limit each caller (by IP): by default
 // 5 requests per 15-second window. Both numbers come from config ("RateLimiting:PermitLimit",
 // "RateLimiting:WindowSeconds"), so they can change on Azure without a redeploy, and in tests.
@@ -68,6 +73,7 @@ builder.Services.AddHttpClient<NhtsaRecallsClient>((services, http) =>
 var app = builder.Build();
 
 app.UseForwardedHeaders();
+app.UseExceptionHandler();
 
 app.MapApiDocs();
 

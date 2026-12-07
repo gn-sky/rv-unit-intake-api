@@ -10,7 +10,15 @@ namespace RvUnitIntake.Api.Integrations.Nhtsa;
 /// </summary>
 public sealed class NhtsaRecallsClient(HttpClient http)
 {
-    public async Task<IReadOnlyList<RecallCampaign>> GetRecallsAsync(
+    /// <exception cref="NhtsaUnavailableException">The Recalls API failed or gave no usable answer.</exception>
+    public Task<IReadOnlyList<RecallCampaign>> GetRecallsAsync(
+        string make, string model, int modelYear, CancellationToken cancellationToken) =>
+        NhtsaUnavailableException.GuardAsync(
+            NhtsaUnavailableException.Recalls,
+            () => FetchAsync(make, model, modelYear, cancellationToken),
+            cancellationToken);
+
+    private async Task<IReadOnlyList<RecallCampaign>> FetchAsync(
         string make, string model, int modelYear, CancellationToken cancellationToken)
     {
         using var response = await http.GetAsync(
@@ -34,7 +42,7 @@ public sealed class NhtsaRecallsClient(HttpClient http)
         response.EnsureSuccessStatusCode();
 
         var body = await response.Content.ReadFromJsonAsync<NhtsaRecallsResponse>(cancellationToken)
-            ?? throw new InvalidOperationException("NHTSA Recalls returned an empty response.");
+            ?? throw new NhtsaUnavailableException(NhtsaUnavailableException.Recalls, response.StatusCode, null);
 
         return RecallsMapper.ToCampaigns(body.Results);
     }
