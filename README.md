@@ -41,7 +41,7 @@ Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 dotnet run --project src/RvUnitIntake.Api
 ```
 
-Then open http://localhost:5042, which opens the Swagger page: every endpoint with its description, and **Try it out** to call it from the browser. `POST /api/units` comes filled in with a sample VIN (a 2019 Ford E-450, a common Class C motorhome chassis). The OpenAPI document itself is at http://localhost:5042/openapi/v1.json, and http://localhost:5042/health returns `Healthy`.
+Then open http://localhost:5042, which opens the Swagger page: the VIN lookup `GET /api/vins/{vin}` with its description, and **Try it out** to call it from the browser. It comes filled in with a sample VIN (a 2019 Ford E-450, a common Class C motorhome chassis). The Units endpoints work but are left off the Swagger page for now, to keep the demo to one endpoint. The OpenAPI document itself is at http://localhost:5042/openapi/v1.json, and http://localhost:5042/health returns `Healthy`.
 
 ## Resilience
 

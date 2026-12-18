@@ -36,6 +36,9 @@ public sealed record UnitResponse(
         unit.Recalls?.Campaigns ?? []);
 }
 
+// Left out of the OpenAPI document (and so the Swagger page), which shows only the VIN lookup
+// for now. The endpoints still work; remove this attribute to list them again.
+[ApiExplorerSettings(IgnoreApi = true)]
 [ApiController]
 [Route("api/units")]
 public sealed class UnitsController(
