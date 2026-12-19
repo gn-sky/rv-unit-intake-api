@@ -1,4 +1,5 @@
 using System.Net;
+using RvUnitIntake.Api.Integrations;
 using RvUnitIntake.Api.Integrations.Nhtsa;
 using RvUnitIntake.Api.Tests.Infrastructure;
 
@@ -57,10 +58,10 @@ public class NhtsaRecallsClientTests
             },
         };
 
-        var error = await Assert.ThrowsAsync<NhtsaUnavailableException>(
+        var error = await Assert.ThrowsAsync<DependencyUnavailableException>(
             () => ClientFor(stub).GetRecallsAsync("FORD", "E-450", 2019, CancellationToken.None));
         Assert.Equal(HttpStatusCode.BadRequest, error.StatusCode);
-        Assert.Equal(NhtsaUnavailableException.Recalls, error.Api);
+        Assert.Equal(DependencyUnavailableException.NhtsaRecalls, error.Dependency);
     }
 
     [Fact]
@@ -71,7 +72,7 @@ public class NhtsaRecallsClientTests
             Responder = _ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable),
         };
 
-        var error = await Assert.ThrowsAsync<NhtsaUnavailableException>(
+        var error = await Assert.ThrowsAsync<DependencyUnavailableException>(
             () => ClientFor(stub).GetRecallsAsync("FORD", "E-450", 2019, CancellationToken.None));
         Assert.Equal(HttpStatusCode.ServiceUnavailable, error.StatusCode);
     }

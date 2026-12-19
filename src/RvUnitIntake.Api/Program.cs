@@ -2,6 +2,7 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Options;
 using RvUnitIntake.Api;
+using RvUnitIntake.Api.Integrations;
 using RvUnitIntake.Api.Integrations.Nhtsa;
 using RvUnitIntake.Api.Storage;
 
@@ -16,7 +17,7 @@ builder.Services.AddHealthChecks();
 // Errors as ProblemDetails (RFC 9457). An NHTSA outage becomes 503 with Retry-After;
 // anything else unhandled becomes a plain 500, without a stack trace outside Development.
 builder.Services.AddProblemDetails();
-builder.Services.AddExceptionHandler<NhtsaUnavailableExceptionHandler>();
+builder.Services.AddExceptionHandler<DependencyUnavailableExceptionHandler>();
 
 // The API is public and each intake calls NHTSA, so limit each caller (by IP): by default
 // 5 requests per 15-second window. Both numbers come from config ("RateLimiting:PermitLimit",
