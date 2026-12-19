@@ -1,5 +1,71 @@
-@RvUnitIntake.Api_HostAddress = http://localhost:5042
+@host = http://localhost:5042
 
-GET {{RvUnitIntake.Api_HostAddress}}/health
+GET {{host}}/health
+
+###
+
+# Decode a VIN only (NHTSA vPIC): nothing is stored, no recall check.
+GET {{host}}/api/vins/1FDXE4FS6KDC00002
+
+###
+
+# Take a unit into inventory (201). The VIN is decoded by NHTSA vPIC:
+# a 2019 Ford E-450 cutaway, a common Class C motorhome chassis.
+# Then NHTSA Recalls is checked for that make, model and year. NHTSA lists none for
+# the 2019 E-450, so "listingStatus" is "ReadyToList".
+# Run it twice to see 409 Conflict.
+# @name createUnit
+POST {{host}}/api/units
+Content-Type: application/json
+
+{
+  "vin": "1FDXE4FS6KDC00002"
+}
+
+###
+
+# Read back the unit created above.
+GET {{host}}/api/units/{{createUnit.response.body.$.id}}
+
+###
+
+# A 2021 E-450, which NHTSA lists 6 recalls for: 201 with "listingStatus": "RecallReview"
+# and each campaign in "recalls". vPIC also returns a "VIN corrected" note in "decodeNote".
+POST {{host}}/api/units
+Content-Type: application/json
+
+{
+  "vin": "1FDXE4FS2MDC00002"
+}
+
+###
+
+# Decodes, but with a wrong check digit: 201 with NHTSA's warning in "decodeNote".
+POST {{host}}/api/units
+Content-Type: application/json
+
+{
+  "vin": "1FDXE45S5YHB00001"
+}
+
+###
+
+# Well-formed but NHTSA can't decode it -> 400 with NHTSA's reason.
+POST {{host}}/api/units
+Content-Type: application/json
+
+{
+  "vin": "ZZZZZZZZZZZZZZZZZ"
+}
+
+###
+
+# Malformed VIN (contains O) -> 400 before NHTSA is called.
+POST {{host}}/api/units
+Content-Type: application/json
+
+{
+  "vin": "1FDXE45S5YHB0000O"
+}
 
 ###
