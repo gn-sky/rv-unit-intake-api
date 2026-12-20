@@ -31,6 +31,7 @@ Work in progress, built in small commits. Done so far:
 - [x] Rate limiting: 5 API requests per 15 seconds per caller (429 after that); real caller IPs behind Azure's proxy via forwarded headers
 - [x] Errors as ProblemDetails: when NHTSA is down or unreadable, callers get `503 Service Unavailable` with `Retry-After`, never a 500 with a stack trace
 - [x] Resilience: retries with backoff, timeouts and a circuit breaker around every NHTSA call
+- [x] Gateway quote: `GET /api/quotes` calls a Pricing and a Tax service at the same time and combines their answers
 - [ ] Intake without Recalls (hold the unit for review), correlation IDs
 
 ## Run it
@@ -67,6 +68,24 @@ dotnet run --project src/RvUnitIntake.Api -- --Nhtsa:VpicBaseUrl=https://vpic-do
 ```
 
 Then call `GET /api/vins/1FDXE4FS6KDC00002` a few times from the Swagger page. The first calls take about a second and the console logs each retry; then the circuit opens and the 503 comes back at once, with no request to NHTSA. After 15 seconds the circuit lets one call through to test whether NHTSA is back.
+
+## Quotes: two services called in parallel
+
+`GET /api/quotes?vin=1FDXE4FS6KDC00002&zip=85004` returns an out-the-door price. The API acts as a gateway: it asks a **Pricing** service for the unit's price and fees and a **Tax** service for the buyer's sales-tax rate, then adds them up.
+
+```
+                     ┌──▶ Pricing   GET /internal/pricing/prices/{vin}
+Client ──▶ Gateway ──┤        (both start at once)
+  GET /api/quotes    └──▶ Tax       GET /internal/tax/rates/{zip}
+                              │
+          wait for both (Task.WhenAll), then: total = price + fees + tax
+```
+
+The two services don't depend on each other, so they're called at the same time, and either may answer first. Each fake service waits a random 100–1500 ms, and the response's `timings` shows which one won (`firstToAnswer`) and that the total is about the slower call, not the sum of both.
+
+- **Partial failure:** if either service is down, the caller gets `503` (a quote with a wrong total would mislead the buyer), and the other call is cancelled rather than waited for.
+- **Money:** `decimal`, with tax rounded to the cent with halves rounded up (`MidpointRounding.AwayFromZero`); `Math.Round` alone rounds halves to even.
+- **For now the services live in this app**, under `/internal` (left off Swagger), but the gateway calls them over HTTP through typed clients whose URLs come from config (`QuoteServices`). Moving them into their own apps needs new URLs, not gateway code.
 
 ## Test it
 

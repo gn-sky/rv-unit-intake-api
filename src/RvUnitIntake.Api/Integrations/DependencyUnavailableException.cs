@@ -16,6 +16,8 @@ public sealed class DependencyUnavailableException(string dependency, HttpStatus
 {
     public const string NhtsaVpic = "NHTSA vPIC";
     public const string NhtsaRecalls = "NHTSA Recalls";
+    public const string Pricing = "Pricing";
+    public const string Tax = "Tax";
 
     /// <summary>Which service failed, for example <see cref="NhtsaVpic"/>.</summary>
     public string Dependency { get; } = dependency;

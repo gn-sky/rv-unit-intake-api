@@ -15,16 +15,29 @@ public sealed class StubHttpMessageHandler : HttpMessageHandler
 
     public ConcurrentQueue<Uri> Requests { get; } = new();
 
-    /// <summary>How long to wait before answering, to play a slow NHTSA. Zero by default.</summary>
+    /// <summary>How long to wait before answering, to play a slow service. Zero by default.</summary>
     public TimeSpan Delay { get; set; } = TimeSpan.Zero;
+
+    private int _cancellations;
+
+    /// <summary>How many requests were cancelled while waiting out <see cref="Delay"/>.</summary>
+    public int Cancellations => Volatile.Read(ref _cancellations);
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         Requests.Enqueue(request.RequestUri!);
         if (Delay > TimeSpan.Zero)
         {
-            // Honors cancellation, like a real connection does when a timeout gives up on it.
-            await Task.Delay(Delay, cancellationToken);
+            // Honors cancellation, like a real connection does when the caller gives up on it.
+            try
+            {
+                await Task.Delay(Delay, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                Interlocked.Increment(ref _cancellations);
+                throw;
+            }
         }
         return Responder(request);
     }
