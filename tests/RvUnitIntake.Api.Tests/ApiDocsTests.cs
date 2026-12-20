@@ -8,12 +8,14 @@ public class ApiDocsTests(ApiFactory api) : IClassFixture<ApiFactory>
     private readonly HttpClient _client = api.CreateClient();
 
     [Fact]
-    public async Task OpenApi_document_lists_only_the_vin_lookup_with_sample_vin()
+    public async Task OpenApi_document_lists_the_vin_lookup_and_quote_with_sample_vin()
     {
         var json = await _client.GetStringAsync(ApiDocs.DocumentUrl);
 
         Assert.Contains("/api/vins/{vin}", json);
+        Assert.Contains("/api/quotes", json);
         Assert.DoesNotContain("/api/units", json);
+        Assert.DoesNotContain("/internal/", json);
         Assert.Contains(ApiDocs.SampleVin, json);
         // From the /// summary on VinsController.Decode, so the XML comments reach the document.
         Assert.Contains("Decodes a VIN with NHTSA vPIC", json);

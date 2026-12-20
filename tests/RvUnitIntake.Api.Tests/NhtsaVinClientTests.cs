@@ -1,4 +1,5 @@
 using System.Net;
+using RvUnitIntake.Api.Integrations;
 using RvUnitIntake.Api.Integrations.Nhtsa;
 using RvUnitIntake.Api.Tests.Infrastructure;
 
@@ -23,43 +24,43 @@ public class NhtsaVinClientTests
     }
 
     [Fact]
-    public async Task Outage_page_becomes_NhtsaUnavailableException()
+    public async Task Outage_page_becomes_DependencyUnavailableException()
     {
         var stub = new StubHttpMessageHandler { Responder = _ => StubHttpMessageHandler.AkamaiOutage() };
 
-        var error = await Assert.ThrowsAsync<NhtsaUnavailableException>(
+        var error = await Assert.ThrowsAsync<DependencyUnavailableException>(
             () => ClientFor(stub).DecodeAsync("1FDXE4FS6KDC00002", CancellationToken.None));
 
-        Assert.Equal(NhtsaUnavailableException.Vpic, error.Api);
+        Assert.Equal(DependencyUnavailableException.NhtsaVpic, error.Dependency);
         Assert.Equal(HttpStatusCode.ServiceUnavailable, error.StatusCode);
     }
 
     [Fact]
-    public async Task Network_error_becomes_NhtsaUnavailableException()
+    public async Task Network_error_becomes_DependencyUnavailableException()
     {
         var stub = new StubHttpMessageHandler { Responder = _ => throw new HttpRequestException("No such host is known.") };
 
-        var error = await Assert.ThrowsAsync<NhtsaUnavailableException>(
+        var error = await Assert.ThrowsAsync<DependencyUnavailableException>(
             () => ClientFor(stub).DecodeAsync("1FDXE4FS6KDC00002", CancellationToken.None));
 
         Assert.Null(error.StatusCode);
     }
 
     [Fact]
-    public async Task Timeout_becomes_NhtsaUnavailableException()
+    public async Task Timeout_becomes_DependencyUnavailableException()
     {
         var stub = new StubHttpMessageHandler { Responder = _ => throw new TaskCanceledException("timed out") };
 
-        await Assert.ThrowsAsync<NhtsaUnavailableException>(
+        await Assert.ThrowsAsync<DependencyUnavailableException>(
             () => ClientFor(stub).DecodeAsync("1FDXE4FS6KDC00002", CancellationToken.None));
     }
 
     [Fact]
-    public async Task Unreadable_reply_becomes_NhtsaUnavailableException()
+    public async Task Unreadable_reply_becomes_DependencyUnavailableException()
     {
         var stub = new StubHttpMessageHandler { Responder = _ => StubHttpMessageHandler.Json("<html>not json</html>") };
 
-        await Assert.ThrowsAsync<NhtsaUnavailableException>(
+        await Assert.ThrowsAsync<DependencyUnavailableException>(
             () => ClientFor(stub).DecodeAsync("1FDXE4FS6KDC00002", CancellationToken.None));
     }
 
@@ -73,7 +74,7 @@ public class NhtsaVinClientTests
 
         var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => ClientFor(stub).DecodeAsync("1FDXE4FS6KDC00002", cancelled.Token));
-        Assert.IsNotType<NhtsaUnavailableException>(error);
+        Assert.IsNotType<DependencyUnavailableException>(error);
     }
 
     private static NhtsaVinClient ClientFor(StubHttpMessageHandler stub) =>

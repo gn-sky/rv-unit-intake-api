@@ -29,8 +29,10 @@ public static class ApiDocs
                 $"The pre-filled VIN ({SampleVin}) is a 2019 Ford E-450, a common Class C motorhome chassis. " +
                 "A malformed VIN is rejected with 400 before NHTSA is called; a VIN NHTSA can't decode " +
                 "(try ZZZZZZZZZZZZZZZZZ) gets 400 with NHTSA's reason. " +
-                "Each caller is limited to 5 requests every 15 seconds (429 after that), and if NHTSA is down " +
-                "the answer is 503 with Retry-After, after retries.";
+                "GET /api/quotes is a gateway call: it asks a Pricing service and a Tax service at the same time " +
+                "and adds up an out-the-door price. Press Execute a few times and watch timings.firstToAnswer change. " +
+                "Each caller is limited to 5 requests every 15 seconds (429 after that), and if a service we call is " +
+                "down the answer is 503 with Retry-After, after retries.";
             return Task.CompletedTask;
         });
 

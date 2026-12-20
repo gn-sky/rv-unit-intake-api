@@ -2,7 +2,10 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Options;
 using RvUnitIntake.Api;
+using RvUnitIntake.Api.Integrations;
+using RvUnitIntake.Api.FakeServices;
 using RvUnitIntake.Api.Integrations.Nhtsa;
+using RvUnitIntake.Api.Integrations.Quotes;
 using RvUnitIntake.Api.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -16,7 +19,7 @@ builder.Services.AddHealthChecks();
 // Errors as ProblemDetails (RFC 9457). An NHTSA outage becomes 503 with Retry-After;
 // anything else unhandled becomes a plain 500, without a stack trace outside Development.
 builder.Services.AddProblemDetails();
-builder.Services.AddExceptionHandler<NhtsaUnavailableExceptionHandler>();
+builder.Services.AddExceptionHandler<DependencyUnavailableExceptionHandler>();
 
 // The API is public and each intake calls NHTSA, so limit each caller (by IP): by default
 // 5 requests per 15-second window. Both numbers come from config ("RateLimiting:PermitLimit",
@@ -78,6 +81,30 @@ builder.Services.AddHttpClient<NhtsaRecallsClient>((services, http) =>
 })
 .AddStandardResilienceHandler(resilience);
 
+// The quote's two services, Pricing and Tax: called over HTTP like any other service, with
+// their own resilience settings ("QuoteServices:Resilience"). For now their URLs point at the
+// fake endpoints in this app (FakeServices/); separate apps would need only new URLs.
+builder.Services.AddOptions<QuoteServicesOptions>()
+    .BindConfiguration(QuoteServicesOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+var quoteResilience = builder.Configuration.GetSection("QuoteServices:Resilience");
+
+builder.Services.AddHttpClient<PricingClient>((services, http) =>
+{
+    var options = services.GetRequiredService<IOptions<QuoteServicesOptions>>().Value;
+    http.BaseAddress = new Uri(options.PricingBaseUrl);
+})
+.AddStandardResilienceHandler(quoteResilience);
+
+builder.Services.AddHttpClient<TaxClient>((services, http) =>
+{
+    var options = services.GetRequiredService<IOptions<QuoteServicesOptions>>().Value;
+    http.BaseAddress = new Uri(options.TaxBaseUrl);
+})
+.AddStandardResilienceHandler(quoteResilience);
+
 var app = builder.Build();
 
 app.UseForwardedHeaders();
@@ -90,8 +117,10 @@ app.UseHttpsRedirection();
 app.UseRateLimiter();
 app.UseAuthorization();
 
-// Only the API endpoints are limited; the Swagger page and /health are not.
+// Only the API endpoints are limited; the Swagger page, /health and the fake services
+// (which the gateway itself calls) are not.
 app.MapControllers().RequireRateLimiting(RateLimits.PerClient);
 app.MapHealthChecks("/health");
+app.MapFakeServices();
 
 app.Run();
